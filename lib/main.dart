@@ -148,4 +148,86 @@ Future<void> editNote(BuildContext context, Map<String, dynamic>? n) async {
             children: [
               TextField(
                 controller: t,
-                deco
+                decoration: const InputDecoration(hintText: 'العنوان'),
+              ),
+              Expanded(
+                child: TextField(
+                  controller: b,
+                  maxLines: null,
+                  expands: true,
+                  textAlignVertical: TextAlignVertical.top,
+                  decoration: const InputDecoration(hintText: 'اكتب ملاحظتك'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class TasksPage extends StatelessWidget {
+  const TasksPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<List<Map<String, dynamic>>>(
+      valueListenable: tasks.items,
+      builder: (context, list, _) {
+        if (list.isEmpty) {
+          return const Center(child: Text('لا توجد مهام بعد'));
+        }
+        return ListView.builder(
+          itemCount: list.length,
+          itemBuilder: (context, i) {
+            final t = list[i];
+            final done = t['done'] == true;
+            return Dismissible(
+              key: ValueKey(t['id']),
+              onDismissed: (_) => tasks
+                  .set(list.where((e) => e['id'] != t['id']).toList()),
+              child: CheckboxListTile(
+                value: done,
+                onChanged: (v) {
+                  final copy = List<Map<String, dynamic>>.from(list);
+                  copy[i] = {'id': t['id'], 'title': t['title'], 'done': v == true};
+                  tasks.set(copy);
+                },
+                title: Text(
+                  '${t['title']}',
+                  style: TextStyle(
+                    decoration: done ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+Future<void> addTask(BuildContext context) async {
+  final c = TextEditingController();
+  final text = await showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('مهمة جديدة'),
+      content: TextField(controller: c, autofocus: true),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+        FilledButton(
+            onPressed: () => Navigator.pop(ctx, c.text.trim()),
+            child: const Text('إضافة')),
+      ],
+    ),
+  );
+  if (text != null && text.isNotEmpty) {
+    final list = List<Map<String, dynamic>>.from(tasks.items.value);
+    list.insert(0, {'id': newId(), 'title': text, 'done': false});
+    tasks.set(list);
+  }
+}
